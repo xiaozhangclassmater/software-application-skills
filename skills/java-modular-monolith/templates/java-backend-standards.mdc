@@ -1,0 +1,135 @@
+---
+description: Java 后端完整开发规范（分层/Controller/VO/Service/DAL/异常/鉴权）
+globs: "**/*.java"
+alwaysApply: true
+---
+
+# Java 后端开发规范
+
+> 完整架构：`.cursor/skills/java-modular-monolith/SKILL.md`  
+> 编码细则：`.cursor/skills/java-modular-monolith/coding.md`  
+> PR 清单：`.cursor/skills/java-modular-monolith/checklist.md`  
+> 复制后把 `{base}` `{domain}` `{resource}` `{admin-prefix}` 换成本仓库绑定值。
+
+---
+
+## 1. 工程结构与依赖
+
+```text
+module-{domain}-api/     → ErrorCodeConstants、enums、跨模块 DTO（无 Controller）
+module-{domain}-biz/
+  controller.admin.{resource}/vo/   → 管理端 API + VO
+  controller.app.{resource}/        → C 端（可选）
+  controller.{开放名}/              → 开放接口（勿放 admin 包）
+  service.{resource}/               → XxxService + XxxServiceImpl
+  convert.{resource}/               → MapStruct
+  dal.dataobject / dal.mysql        → DO + BaseMapperX
+```
+
+**依赖方向（强制）**：`Controller → Service → Mapper`
+
+- ❌ Controller 注入 Mapper 写业务（例外须在 PR 说明）
+- ❌ Mapper 调 Service；跨模块只依赖 `*-api`，不依赖对方 biz impl
+
+**统一响应**：`CommonResult<T>`，`return success(data)`；前端 **`code === 0`** 为成功
+
+**URL**：`controller.admin` 包自动加 `{admin-prefix}`，Controller 只写 `/{domain}/{resource}`
+
+**注入**：`@Resource`；Service `@Slf4j` `@Service` `@Validated`；Controller `@Validated` + 方法 `@Valid`
+
+---
+
+## 2. Controller
+
+```java
+@Tag(name = "管理后台 - 资源")
+@RestController
+@RequestMapping("/{domain}/{resource}")
+@Validated
+public class XxxController {
+  @Resource
+  private XxxService xxxService;
+
+  @PostMapping("/create")
+  @Operation(summary = "创建")
+  @PreAuthorize("@ss.hasPermission('{domain}:{resource}:create')")
+  public CommonResult<Long> create(@Valid @RequestBody XxxCreateReqVO req) {
+    return success(xxxService.createXxx(req));
+  }
+}
+```
+
+| 操作 | Method | 路径 | 返回 |
+|------|--------|------|------|
+| 创建 | POST | `/create` | `CommonResult<Long>` |
+| 更新 | PUT | `/update` | `CommonResult<Boolean>` + `success(true)` |
+| 删除 | DELETE | `/delete?id=` | `CommonResult<Boolean>` |
+| 详情 | GET | `/get?id=` | `CommonResult<XxxRespVO>` |
+| 分页 | GET | `/page` | `CommonResult<PageResult<XxxRespVO>>` |
+| 导出 | GET | `/export-excel` | `void` + `HttpServletResponse` |
+
+- 写：`@Valid @RequestBody`；分页：`@Valid XxxPageReqVO`（Query，无 Body）
+- ✅ 只调 Service；❌ 事务/多表/直接 mapper；❌ 吞异常
+- ❌ `@RequestMapping("{admin-prefix}/...")`
+
+**开放接口**：`@RequestMapping("/external/{系统}")` + `@PermitAll`；独立 Filter 或 body `token`；不用管理端 Bearer。
+
+---
+
+## 3. VO 与 Convert
+
+- 命名：`CreateReqVO` `UpdateReqVO` `PageReqVO` `RespVO` `ExcelVO`；BaseVO 只放共有字段
+- `@Schema` + `jakarta.validation`（message 中文）
+- MapStruct：`XxxConvert.INSTANCE = Mappers.getMapper(...)`；仅映射，❌ 业务 if
+- 关联数据在 **Service** 填入 RespVO
+
+---
+
+## 4. Service
+
+- 多表写：`@Transactional(rollbackFor = Exception.class)`
+- 部分更新：先 `selectById` 再 **merge**，避免 null 覆盖
+- 新接口返回 **RespVO**，不返回 DO
+- 存在性：`validateXxxExists` → `throw exception(XXX_NOT_EXISTS)`
+- 删除：业务字段标记用 `updateById`；或 `@TableLogic` 的 `deleteById`
+
+---
+
+## 5. DAL
+
+- DO `extends BaseDO`；审计字段自动填充，勿手填 `createTime`
+- 条件只用 `eqIfPresent` / `likeIfPresent` / `betweenIfPresent`
+- 批量：`if (CollUtil.isEmpty(list)) return;` → `insertBatch` / `saveBatch`
+
+---
+
+## 6. 错误码与鉴权
+
+```java
+// module-*-api — 每种失败场景独立 ErrorCode（msg 在常量里，不在 Service 拼）
+ErrorCode XXX_NOT_EXISTS = new ErrorCode(1_008_007_000, "xxx不存在");
+
+// Service — 只 throw exception(ERROR_CODE)
+throw exception(XXX_NOT_EXISTS);
+throw exception(OPEN_TIMESTAMP_SKEW, skewSeconds);
+throw invalidParamException("参数{}无效", x);  // 全局 code 400
+```
+
+- **具体错误具体 msg**：禁止多种原因共用一个笼统 ErrorCode/msg；禁止 `exception0` / 私有 helper 运行时拼 msg
+- **安全例外**：签名/token 不匹配等可保留笼统 msg（如「签名验证失败」）
+- Service 抛 `ServiceException` → `GlobalExceptionHandler` → `CommonResult`；❌ Service `return CommonResult.error`
+- 管理端：Token + `@PreAuthorize`；开放：`/external/**` 独立鉴权
+
+---
+
+## 7. 反例速查
+
+| ❌ | ✅ |
+|----|-----|
+| Controller `mapper.insert` | Service + Convert + Mapper |
+| `RuntimeException` 业务错误 | `throw exception(ErrorCode)` |
+| `exception0` / 私有 helper 拼 msg | api 定义 ErrorCode + `throw exception(...)` |
+| 多种失败统一笼统 msg | 每场景独立 ErrorCode（签名类除外） |
+| Convert 里写业务分支 | Service 里判断 |
+| 手写一堆 `if (x!=null) wrapper.eq` | `eqIfPresent` |
+| 开放接口用后台 Bearer | 独立 Filter / body `token` |
