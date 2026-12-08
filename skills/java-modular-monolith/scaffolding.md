@@ -103,7 +103,7 @@ YAML 关键项（名称可按 `{app}` 换前缀）：
 顺序（强制）：
 
 1. api：ErrorCode 段（按域分段编号，如 `1_008_007_000`）+ 必要 enum  
-2. dal：表 → DO → Mapper  
+2. dal：建表脚本写入 `sql/createTable` → DO → Mapper  
 3. convert：MapStruct  
 4. service：接口 + Impl  
 5. controller：管理端通道  

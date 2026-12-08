@@ -3,10 +3,10 @@ name: java-modular-monolith
 description: >-
   Guides scaffolding and daily coding of a Java Spring Boot modular monolith:
   Maven BOM, framework starters, server shell, api/biz modules, three API channels,
-  Controller/Service/Mapper layering, specific ErrorCode per failure, logging, and
-  config governance. Use when creating a new backend, adding a module or API,
-  reviewing architecture, copying conventions to another project, or when the user
-  mentions 单体架构、模块化单体、搭建框架、工程规范、代码规范.
+  Controller/Service/Mapper layering, specific ErrorCode per failure, logging,
+  config governance, and SQL script directories. Use when creating a new backend,
+  adding a module or API, reviewing architecture, placing SQL scripts, copying
+  conventions to another project, or when the user mentions 单体架构、模块化单体、搭建框架、工程规范、代码规范、SQL 脚本.
 ---
 
 # Java 模块化单体规范（通用）
@@ -102,7 +102,7 @@ description: >-
 
 1. 父 POM 声明 `{app}-module-{domain}`（其下 api + biz）  
 2. api：ErrorCode 段 + enum  
-3. biz：dal → convert → service → controller  
+3. biz：SQL 按 `sql/fix` · `sql/createTable` · `sql/updateTable` · `sql/tabelDelete` 落盘 → dal → convert → service → controller  
 4. **只改 server 的 pom 引入 `*-biz`**，不改启动类业务逻辑  
 
 **新管理端 / C 端接口** → [coding.md](coding.md) → [checklist.md](checklist.md)
@@ -166,7 +166,22 @@ description: >-
 
 ---
 
-## 9. 统一响应与错误码（强制）
+## 9. SQL 脚本目录（强制）
+
+仓库根 `sql/` 按变更类型分目录，禁止混放。
+
+| 变更 | 目录 |
+|------|------|
+| 修复补丁 | `sql/fix` |
+| 创建表结构 | `sql/createTable` |
+| 更新表结构 | `sql/updateTable` |
+| 删除表 | `sql/tabelDelete` |
+
+细则见 [coding.md](coding.md) § SQL 脚本目录。
+
+---
+
+## 10. 统一响应与错误码（强制）
 
 ```json
 { "code": 0, "data": {}, "msg": "" }
@@ -182,7 +197,7 @@ description: >-
 
 ---
 
-## 10. 配置与日志（摘要）
+## 11. 配置与日志（摘要）
 
 | 层级 | 职责 |
 |------|------|
@@ -198,7 +213,7 @@ description: >-
 
 ---
 
-## 11. 推荐默认
+## 12. 推荐默认
 
 | 项 | 默认 |
 |----|------|
@@ -211,7 +226,7 @@ description: >-
 
 ---
 
-## 12. 反例
+## 13. 反例
 
 | ❌ | ✅ |
 |----|-----|
@@ -224,10 +239,11 @@ description: >-
 | `exception0` / 私有 helper 拼 msg | api 定义 ErrorCode + `throw exception(...)` |
 | 多种失败共用一句笼统 msg | 每场景独立 ErrorCode（安全敏感除外） |
 | 业务类放进 framework | 业务进 `module-*` |
+| SQL 脚本不按类型分目录 | 补丁 `sql/fix`；建表 `sql/createTable`；改表 `sql/updateTable`；删表 `sql/tabelDelete` |
 
 ---
 
-## 13. 交付前
+## 14. 交付前
 
 走 [checklist.md](checklist.md) 对应清单（新工程 / 新模块 / 新接口 / 开放接口 / PR）。
 

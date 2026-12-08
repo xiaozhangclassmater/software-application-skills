@@ -1,6 +1,6 @@
 ---
-description: Java 后端完整开发规范（分层/Controller/VO/Service/DAL/异常/鉴权）
-globs: "**/*.java"
+description: Java 后端完整开发规范（分层/Controller/VO/Service/DAL/异常/鉴权/SQL 目录）
+globs: "**/*.{java,sql}"
 alwaysApply: true
 ---
 
@@ -122,7 +122,20 @@ throw invalidParamException("参数{}无效", x);  // 全局 code 400
 
 ---
 
-## 7. 反例速查
+## 7. SQL 脚本目录
+
+仓库 `sql/` 按变更类型分目录，禁止混放。
+
+| 变更 | 目录 |
+|------|------|
+| 修复补丁 | `sql/fix` |
+| 创建表结构 | `sql/createTable` |
+| 更新表结构 | `sql/updateTable` |
+| 删除表 | `sql/tabelDelete` |
+
+---
+
+## 8. 反例速查
 
 | ❌ | ✅ |
 |----|-----|
@@ -133,3 +146,4 @@ throw invalidParamException("参数{}无效", x);  // 全局 code 400
 | Convert 里写业务分支 | Service 里判断 |
 | 手写一堆 `if (x!=null) wrapper.eq` | `eqIfPresent` |
 | 开放接口用后台 Bearer | 独立 Filter / body `token` |
+| SQL 脚本不按类型分目录 | 补丁 `sql/fix`；建表 `sql/createTable`；改表 `sql/updateTable`；删表 `sql/tabelDelete` |

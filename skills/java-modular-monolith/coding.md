@@ -241,3 +241,21 @@ if (blank(id) || badFormat(id)) {
 | 数据范围 | LoginUser 租户 / 门店 | 对接方 appId / device 范围 |
 
 密钥、证书不进源码；走配置中心或环境变量。
+
+---
+
+## 9. SQL 脚本目录
+
+脚本放在仓库 `sql/` 下，按变更类型分目录，禁止混放或另建目录。
+
+| 变更 | 目录 |
+|------|------|
+| 修复补丁 | `sql/fix` |
+| 创建表结构 | `sql/createTable` |
+| 更新表结构 | `sql/updateTable` |
+| 删除表 | `sql/tabelDelete` |
+
+- 新建表的 `CREATE TABLE` 只放 `sql/createTable`
+- 改字段、改索引、改约束放 `sql/updateTable`
+- `DROP TABLE` 放 `sql/tabelDelete`
+- 数据修复与缺陷补丁放 `sql/fix`

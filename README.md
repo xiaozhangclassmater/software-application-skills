@@ -7,10 +7,11 @@
 | 安装时看到的名字 | 做什么用 |
 | --- | --- |
 | `vue-typescript-development` | Vue 3 + TypeScript 前端规范：目录分层、接口契约、类型、表单/上传、安全、Less 样式 |
-| `java-modular-monolith` | Java 模块化单体后端规范：怎么搭工程、模块拆分、分层、错误码、日志和配置 |
+| `java-modular-monolith` | Java 模块化单体后端规范：怎么搭工程、模块拆分、分层、错误码、配置和 SQL 脚本目录 |
+| `spring-boot-logging` | Spring Boot 日志规范（独立个体）：SLF4J + Logback、`trace-id` 优先级、MDC、级别与脱敏；不依赖单体规范，可单独选用 |
 | `write-requirement` | 以产品经理身份编写开发前的需求说明书（Word）：一份文档只写一个需求，状态为待开发，可按功能贴入原型 |
 
-按项目需要勾选，可多选。
+按项目需要勾选，可多选。日志只需统一 `trace-id` / Logback 时，勾选 `spring-boot-logging` 即可，不必同时装 `java-modular-monolith`。
 
 ## 怎么安装
 
@@ -35,7 +36,10 @@ npx skills add xiaozhangclassmater/software-application-skills
 ```bash
 npx skills add xiaozhangclassmater/software-application-skills --skill vue-typescript-development
 npx skills add xiaozhangclassmater/software-application-skills --skill java-modular-monolith
+npx skills add xiaozhangclassmater/software-application-skills --skill spring-boot-logging
 npx skills add xiaozhangclassmater/software-application-skills --skill write-requirement
 ```
+
+`spring-boot-logging` 的效果示例与接入说明见该 Skill 目录下的 [spring-boot-logging/README.md](./skills/spring-boot-logging/README.md)。
 
 规范有更新时，在项目根目录执行 `npx skills update`。

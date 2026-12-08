@@ -26,6 +26,7 @@
 - [ ] ErrorCode 使用新号段并注释分区
 - [ ] 跨模块只依赖对方 `*-api`
 - [ ] 域内 Configuration 注册本域 Properties，未改启动类
+- [ ] 建表脚本在 `sql/createTable`（若本模块新建表）
 
 ---
 
@@ -56,6 +57,7 @@
 - [ ] `throw exception(ERROR_CODE)`；更新前 `validateXxxExists`
 - [ ] DO `extends BaseDO`；Mapper `extends BaseMapperX`；`xxxIfPresent`
 - [ ] 批量写先判空；删除方式与表设计一致
+- [ ] SQL 按类型分目录：修复补丁 `sql/fix`，建表 `sql/createTable`，改表 `sql/updateTable`，删表 `sql/tabelDelete`
 
 ### 行为
 
@@ -90,6 +92,6 @@
 
 ## Review 反馈格式
 
-- 必须改：分层反了、错误码违规、开放通道鉴权混用、启动类堆配置、secret 入日志
+- 必须改：分层反了、错误码违规、开放通道鉴权混用、启动类堆配置、secret 入日志、SQL 未按 `sql/fix` · `sql/createTable` · `sql/updateTable` · `sql/tabelDelete` 分目录
 - 建议改：命名不一致、日志前缀缺失、可抽 Api 接口
 - 可选：注释、文档措辞

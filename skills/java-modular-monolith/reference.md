@@ -169,3 +169,4 @@ if (shopId != null && shopId > 0) {
 | 日期 | 说明 |
 |------|------|
 | 2026-09-02 | 从项目规范抽成通用 Skill：可搭框架、可编码、可迁仓库 |
+| 2026-11-19 | SQL 按类型分目录：`sql/fix`、`sql/createTable`、`sql/updateTable`、`sql/tabelDelete` |
